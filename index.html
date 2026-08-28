@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>চট্টগ্রাম প্রফেশনাল ম্যাপ (Google Maps Style)</title>
+    
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #f4f4f9;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Sidebar Styling */
+        #sidebar {
+            width: 450px;
+            background-color: #ffffff;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            padding: 25px 20px;
+            background-color: #1a237e; /* Professional Navy Blue */
+            color: #ffffff;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.85;
+        }
+
+        /* Navigation List */
+        #nav-list {
+            list-style: none;
+            overflow-y: auto;
+            max-height: 35vh;
+            border-bottom: 2px solid #eeeeee;
+        }
+
+        #nav-list li {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #333;
+            transition: all 0.2s ease-in-out;
+        }
+
+        #nav-list li:hover {
+            background-color: #f5f5f5;
+            border-left: 5px solid #1a237e;
+            padding-left: 25px;
+        }
+
+        #nav-list li.active {
+            background-color: #e8eaf6;
+            border-left: 5px solid #1a237e;
+            color: #1a237e;
+        }
+
+        #nav-list li::after {
+            content: '➔';
+            color: #aaa;
+            font-size: 0.8rem;
+        }
+
+        /* Detail Panel */
+        #detail-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #fafafa;
+        }
+
+        .d-title {
+            font-size: 1.5rem;
+            color: #111;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .d-desc {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 25px;
+            text-align: justify;
+        }
+
+        .sub-area {
+            margin-bottom: 15px;
+            padding: 15px;
+            border: 1px solid #eaeaea;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            border-left: 4px solid #3f51b5;
+        }
+
+        .sub-area h3 {
+            font-size: 1.1rem;
+            color: #1a237e;
+            margin-bottom: 8px;
+        }
+
+        .sub-area p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #666;
+        }
+
+        /* Map Container */
+        #map-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #e5e3df; /* Map loading background */
+        }
+        
+        .custom-popup .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+        }
+        
+        .custom-popup .leaflet-popup-content {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+        }
+
+        /* Fallback Error UI */
+        #error-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffebee;
+            color: #c62828;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid #ffcdd2;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: none;
+            z-index: 2000;
+        }
+        
+        #error-msg h3 { margin-bottom: 10px; }
+        #error-msg p { font-size: 0.95rem; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Sidebar UI -->
+        <div id="sidebar">
+            <div class="header">
+                <h1>চট্টগ্রাম ম্যাপ ২.০</h1>
+                <p>অ্যাডভান্সড গুগল ম্যাপস আর্কিটেকচার</p>
+            </div>
+            
+            <ul id="nav-list">
+                <!-- Navigation Items populated via JS -->
+            </ul>
+
+            <div id="detail-panel">
+                <div id="default-msg" style="text-align:center; color:#888; margin-top:50px;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5; margin-bottom: 15px;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <br>
+                    বিস্তারিত বিবরণ দেখতে ম্যাপের পিনে অথবা ওপরের তালিকা থেকে কোনো এলাকায় ক্লিক করুন।
+                </div>
+                <div id="content-container" style="display: none;">
+                    <h2 class="d-title" id="p-title"></h2>
+                    <p class="d-desc" id="p-desc"></p>
+                    <div id="p-subareas"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map UI -->
+        <div id="map-wrapper">
+            <div id="map"></div>
+            <!-- Error Message if Internet is OFF -->
+            <div id="error-msg">
+                <h3>ইন্টারনেট কানেকশন ত্রুটি!</h3>
+                <p>ম্যাপ লোড করার জন্য আপনার ডিভাইসে ইন্টারনেট কানেকশন থাকতে হবে।<br>দয়া করে ইন্টারনেট অন করে পেজটি রিলোড করুন।</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS CDN -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Check if Leaflet loaded successfully (requires Internet)
+        if (typeof L === 'undefined') {
+            document.getElementById('error-msg').style.display = 'block';
+        } else {
+            
+            // Raw JSON Data Replacement (Prevents formatting/escaping bugs)
+            const zoneData = [{"id": "kotwali", "name": "কোতোয়ালী (Kotwali)", "lat": 22.3333, "lng": 91.8315, "desc": "কোতোয়ালী হলো চট্টগ্রাম শহরের সবচেয়ে পুরনো, ঐতিহাসিক এবং প্রশাসনিক প্রাণকেন্দ্র। এটি শহরের কেন্দ্রস্থলে অবস্থিত এবং এখানে ব্রিটিশ আমল থেকে শুরু করে আধুনিক সময় পর্যন্ত অনেক ঐতিহাসিক স্থাপনা রয়েছে। এটি মূলত একটি মিশ্র এলাকা যেখানে বাণিজ্যিক, প্রশাসনিক এবং আবাসিক অংশের দারুণ সমন্বয় দেখা যায়। শহরের বড় বড় পাইকারি বাজার এবং ঐতিহ্যবাহী স্থানগুলো এই জোনের আওতাভুক্ত।", "subAreas": [{"name": "আন্দরকিল্লা (Anderkilla)", "desc": "এটি চট্টগ্রামের অন্যতম প্রাচীন এলাকা। এখানে ঐতিহাসিক শাহি জামে মসজিদ অবস্থিত। বর্তমানে এটি বইয়ের বাজার, ছাপাখানা এবং স্টেশনারি পণ্যের সবচেয়ে বড় হাব হিসেবে পরিচিত।"}, {"name": "জামালখান (Jamal Khan)", "desc": "সাংস্কৃতিক কেন্দ্র হিসেবে পরিচিত এই এলাকাটি শহরের অন্যতম পরিচ্ছন্ন স্থান। এখানে চট্টগ্রাম প্রেস ক্লাব, সিনিয়র স্কুলগুলো এবং আধুনিক ক্যাফে ও রেস্তোরাঁ অবস্থিত।"}, {"name": "লালদীঘি (Laldighi)", "desc": "ঐতিহাসিক লালদীঘি ময়দান এখানেই অবস্থিত, যা রাজনৈতিক ও সাংস্কৃতিক সমাবেশের মূল কেন্দ্র। এর পাশেই রয়েছে জেলা পরিষদ ভবন এবং পুরনো জেলখানা এলাকা।"}, {"name": "রিয়াজউদ্দিন বাজার (Riazuddin Bazar)", "desc": "শহরের সবচেয়ে বড় এবং ব্যস্ততম খুচরা ও পাইকারি বাজার। এখানে নিত্যপ্রয়োজনীয় থেকে শুরু করে ইলেকট্রনিক্স সবকিছুই পাওয়া যায়।"}]}, {"id": "agrabad", "name": "আগ্রাবাদ (Agrabad)", "lat": 22.3248, "lng": 91.8118, "desc": "আগ্রাবাদ হলো চট্টগ্রামের মূল বাণিজ্যিক এবং ফাইন্যান্সিয়াল ডিস্ট্রিক্ট (C/A)। এটি সম্পূর্ণ পরিকল্পিতভাবে তৈরি একটি এলাকা যেখানে দেশের বড় বড় ব্যাংক, বীমা প্রতিষ্ঠান, শিপিং কোম্পানি এবং বহুজাতিক কর্পোরেশনগুলোর প্রধান বা আঞ্চলিক কার্যালয় রয়েছে। প্রশস্ত রাস্তা এবং বহুতল বাণিজ্যিক ভবনের কারণে এটিকে শহরের সবচেয়ে আধুনিক বিজনেস হাব বলা হয়।", "subAreas": [{"name": "কমার্শিয়াল এরিয়া (Commercial Area)", "desc": "ওয়ার্ল্ড ট্রেড সেন্টার (World Trade Center), আগ্রাবাদ হোটেল এবং বিভিন্ন চেম্বার অব কমার্সের অফিস এখানে অবস্থিত।"}, {"name": "চৌমুহনী ও বেপারী পাড়া (Choumuhani & Bepari Para)", "desc": "বাণিজ্যিক এলাকার ঠিক পেছনেই অবস্থিত একটি ঘনবসতিপূর্ণ মিশ্র আবাসিক এলাকা, যেখানে স্থানীয় ব্যবসায়ী ও চাকরিজীবীরা বসবাস করেন।"}, {"name": "মুহুরী পাড়া ও শান্তিবাগ (Muhuri Para & Shantibag)", "desc": "আগ্রাবাদের পশ্চিমাংশের আবাসিক এলাকা, যা মূলত নিরিবিলি পরিবেশের জন্য পরিচিত।"}]}, {"id": "khulshi", "name": "খুলশী (Khulshi)", "lat": 22.3615, "lng": 91.808, "desc": "খুলশী চট্টগ্রামের সবচেয়ে অভিজাত এবং ব্যয়বহুল আবাসিক জোন। এটি মূলত পাহাড়ি উঁচু-নিচু ভূমির উপর গড়ে উঠেছে, যা এলাকাটিকে প্রাকৃতিকভাবেই সুন্দর ও নিরিবিলি করে তুলেছে। এখানে বিদেশি দূতাবাস, কনস্যুলেট, বিলাসবহুল ভিলা, সুপারশপ এবং নামিদামি ইংরেজি মাধ্যমের স্কুলগুলোর উপস্থিতি একে শহরের সবচেয়ে প্রিমিয়াম এলাকায় পরিণত করেছে।", "subAreas": [{"name": "সাউথ খুলশী (South Khulshi)", "desc": "সুপরিসর রাস্তা এবং অভিজাত অ্যাপার্টমেন্ট কমপ্লেক্স দিয়ে ঘেরা। এখানে বেশ কিছু প্রিমিয়াম ক্যাফে ও কনভেনশন হল রয়েছে।"}, {"name": "নর্থ খুলশী (North Khulshi)", "desc": "পাহাড়ের কোল ঘেঁষে তৈরি আরও বেশি শান্ত ও সুরক্ষিত এলাকা। এখানকার প্রাকৃতিক পরিবেশ শহরের অন্যান্য এলাকার তুলনায় অনেক সতেজ।"}, {"name": "জাকির হোসেন রোড (Zakir Hossain Road)", "desc": "খুলশীকে শহরের অন্যান্য অংশের সাথে যুক্ত করা প্রধান সড়ক, যার দুই পাশে রয়েছে বিশ্ববিদ্যালয়, স্কুল ও সুপার শপ।"}]}, {"id": "panchlaish", "name": "পাঁচলাইশ ও চকবাজার (Panchlaish & Chawkbazar)", "lat": 22.3592, "lng": 91.8315, "desc": "এই জোনটি একাধারে শহরের প্রধান চিকিৎসাসেবা কেন্দ্র এবং শিক্ষা হাব হিসেবে পরিচিত। এখানে যেমন রয়েছে সরকারি ও বেসরকারি নামিদামি হাসপাতাল, তেমনি রয়েছে ঐতিহ্যবাহী সব শিক্ষাপ্রতিষ্ঠান। আবাসিক এবং বাণিজ্যিক—উভয় দিক থেকেই এলাকাটি অত্যন্ত গুরুত্বপূর্ণ।", "subAreas": [{"name": "ও.আর. নিজাম রোড (O.R. Nizam Road)", "desc": "প্রাইভেট হাসপাতাল, ডায়াগনস্টিক সেন্টার এবং আধুনিক শপিং মলের প্রধান কেন্দ্র। মেডিকেল ইমার্জেন্সির জন্য এটি সবচেয়ে গুরুত্বপূর্ণ জোন।"}, {"name": "নাসিরাবাদ হাউজিং সোসাইটি (Nasirabad Housing)", "desc": "এটি একটি অত্যন্ত পরিকল্পিত ও অভিজাত আবাসিক এলাকা, যেখানে প্রশস্ত রাস্তা এবং নিজস্ব পার্ক রয়েছে।"}, {"name": "কলেজ রোড ও প্যারেড মাঠ (College Road)", "desc": "চট্টগ্রাম কলেজ এবং সরকারি হাজী মুহাম্মদ মহসিন কলেজ সংলগ্ন এলাকা। বিশাল প্যারেড গ্রাউন্ডের কারণে এলাকাটি খেলাধুলা ও আড্ডার কেন্দ্র।"}]}, {"id": "patenga", "name": "পতেঙ্গা, ইপিজেড ও বন্দর (Patenga, EPZ & Port)", "lat": 22.253, "lng": 91.7943, "desc": "শহরের দক্ষিণ-পশ্চিমাংশে কর্ণফুলী নদীর মোহনায় অবস্থিত এই অঞ্চলটি চট্টগ্রামের অর্থনীতির লাইফলাইন। এখানে একই সাথে রয়েছে আন্তর্জাতিক বিমানবন্দর, সমুদ্র বন্দর, দেশের বৃহত্তম রপ্তানি প্রক্রিয়াকরণ অঞ্চল (ইপিজেড) এবং প্রধান পর্যটন কেন্দ্রগুলো।", "subAreas": [{"name": "চট্টগ্রাম সমুদ্র বন্দর (Chittagong Port)", "desc": "কাস্টমস হাউজ, সল্টগোলা ক্রসিং এবং কন্টেইনার ইয়ার্ড নিয়ে গঠিত দেশের প্রধান আমদানি-রপ্তানি কেন্দ্র।"}, {"name": "ইপিজেড (CEPZ)", "desc": "লক্ষাধিক শ্রমিকের কর্মসংস্থান এবং ভারী ও পোশাক শিল্পের বিশাল হাব।"}, {"name": "পতেঙ্গা সমুদ্র সৈকত (Patenga Beach)", "desc": "শহরের সবচেয়ে জনপ্রিয় পর্যটন স্থান। সম্প্রতি এখানে আউটার রিং রোড এবং টানেল সংযোগ তৈরি হওয়ায় এর গুরুত্ব বহুগুণ বেড়েছে।"}, {"name": "শাহ আমানত আন্তর্জাতিক বিমানবন্দর", "desc": "চট্টগ্রামের একমাত্র আন্তর্জাতিক বিমানবন্দর, যা পতেঙ্গা এলাকার শেষ প্রান্তে অবস্থিত।"}]}, {"id": "chandgaon", "name": "চান্দগাঁও ও বাকলিয়া (Chandgaon & Bakalia)", "lat": 22.3789, "lng": 91.854, "desc": "শহরের পূর্ব দিকের এই অঞ্চলটি দ্রুত বর্ধনশীল আবাসিক ও বাণিজ্যিক এলাকা। দক্ষিণ চট্টগ্রাম এবং কক্সবাজারের সাথে শহরের মূল সংযোগস্থল এখানেই। বহদ্দারহাট ফ্লাইওভার এবং নতুন আবাসিক প্রকল্পগুলো এই এলাকাকে শহরের অন্যতম ব্যস্ত অংশে পরিণত করেছে।", "subAreas": [{"name": "বহদ্দারহাট (Bahaddarhat)", "desc": "প্রধান বাস টার্মিনাল, বিশাল বাজার এবং সংযোগ সড়কগুলোর কেন্দ্রবিন্দু।"}, {"name": "চান্দগাঁও আবাসিক এলাকা (Chandgaon R/A)", "desc": "পরিকল্পিত এবং শান্ত আবাসিক এলাকা, যা মধ্যবিত্ত ও উচ্চ-মধ্যবিত্তদের কাছে খুবই জনপ্রিয়।"}, {"name": "চাক্তাই-খাতুনগঞ্জ (Chaktai-Khatunganj)", "desc": "দেশের বৃহত্তম পাইকারি ও আড়ত বাজার। কর্ণফুলী নদী ও চাক্তাই খালকে কেন্দ্র করে এখানে প্রতিদিন শত কোটি টাকার বাণিজ্য হয়।"}]}];
+            
+            // Initialize Map centered on Chattogram
+            const map = L.map('map', {
+                zoomControl: false
+            }).setView([22.3569, 91.7832], 12);
+
+            // Add Zoom Control at bottom right
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            // Add GOOGLE MAPS Tile Layer (Exactly like Google Maps)
+            L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                maxZoom: 20,
+                attribution: '&copy; Google Maps'
+            }).addTo(map);
+
+            // Custom Red Marker for Better Visibility
+            const redIcon = new L.Icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            const navList = document.getElementById('nav-list');
+            const defaultMsg = document.getElementById('default-msg');
+            const contentContainer = document.getElementById('content-container');
+            const subContainer = document.getElementById('p-subareas');
+
+            // Function to render details in the sidebar
+            function showDetails(zone) {
+                // Highlight nav list
+                const navItems = document.querySelectorAll('#nav-list li');
+                for(let i=0; i<navItems.length; i++) {
+                    navItems[i].classList.remove('active');
+                }
+                document.getElementById('nav-' + zone.id).classList.add('active');
+
+                // Show Content
+                defaultMsg.style.display = 'none';
+                contentContainer.style.display = 'block';
+                
+                document.getElementById('p-title').innerText = zone.name;
+                document.getElementById('p-desc').innerText = zone.desc;
+                
+                subContainer.innerHTML = '';
+                
+                for(let i=0; i<zone.subAreas.length; i++) {
+                    let sub = zone.subAreas[i];
+                    let div = document.createElement('div');
+                    div.className = 'sub-area';
+                    
+                    let h3 = document.createElement('h3');
+                    h3.innerText = sub.name;
+                    
+                    let p = document.createElement('p');
+                    p.innerText = sub.desc;
+                    
+                    div.appendChild(h3);
+                    div.appendChild(p);
+                    subContainer.appendChild(div);
+                }
+
+                // Pan Map to location
+                map.flyTo([zone.lat, zone.lng], 14, {
+                    animate: true,
+                    duration: 1.5
+                });
+            }
+
+            // Setup Data and UI
+            for(let i=0; i<zoneData.length; i++) {
+                let zone = zoneData[i];
+
+                // 1. Create Sidebar List Items
+                let li = document.createElement('li');
+                li.id = 'nav-' + zone.id;
+                li.innerText = zone.name;
+                li.onclick = function() { showDetails(zone); };
+                navList.appendChild(li);
+
+                // 2. Add Markers to the Map
+                let marker = L.marker([zone.lat, zone.lng], { icon: redIcon }).addTo(map);
+                marker.bindPopup(zone.name, {className: 'custom-popup'});
+                
+                marker.on('click', function() {
+                    showDetails(zone);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
